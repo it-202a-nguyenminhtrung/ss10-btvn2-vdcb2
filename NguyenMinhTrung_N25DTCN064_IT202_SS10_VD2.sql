@@ -15,7 +15,7 @@ DELIMITER //
 CREATE PROCEDURE SeedPatients()
 BEGIN
     DECLARE i INT DEFAULT 1;
-    WHILE i <= 5000 DO
+    WHILE i <= 500000 DO
         INSERT INTO patients (full_name, phone, age, address) 
         VALUES (
             CONCAT('Patient', i),
@@ -29,6 +29,7 @@ END //
 DELIMITER ;
 
 -- Gọi procedure để bắt đầu nạp dữ liệu
+-- chạy 1 lần dữ liệu thực tế là hơn 
 CALL SeedPatients();
 
 -- Tạo index
@@ -37,12 +38,13 @@ CREATE INDEX idx_phone ON patients (phone);
 EXPLAIN ANALYZE SELECT * FROM patients WHERE phone = '09097';
 -- 2. Đo lường tốc độ truy vấn
 -- Trước khi gắn index
--- -> Filter: (patients.phone = '09097')  (cost=9064 rows=8975) (actual time=0.0867..25.4 rows=1 loops=1)
--- -> Table scan on patients  (cost=9064 rows=89754) (actual time=0.0601..19.8 rows=89919 loops=1)
+-- -> Filter: (patients.phone = '09097')  (cost=10987 rows=10883) (actual time=0.176..32.2 rows=1 loops=1)
+-- -> Table scan on patients  (cost=10987 rows=108826) (actual time=0.129..25.3 rows=109147 loops=1)
+ 
 -- Sau khi gắn index
--- -> Index lookup on patients using idx_phone (phone='09097') (cost=0.35 rows=1) (actual time=0.0201..0.0212 rows=1 loops=1)
--- Cách database thực hành: Đầu tiên khi chưa gắn index thì chi phí là 9064 và duyệt qua 8975 dòng với thời gian là 0,0867 còn khi gắn index rồi thì chi phí là 0.35 
--- và duyệt qua 1 vòng với thời gian là 0,0201
+-- -> Index lookup on patients using idx_phone (phone='09097')  (cost=0.35 rows=1) (actual time=0.0506..0.0524 rows=1 loops=1)
+-- Cách database thực hành: Đầu tiên khi chưa gắn index thì cost=10987 và duyệt rows=10883 dòng với thời gian là actual time=0.176..32.2 
+-- còn khi gắn index rồi thì cost=0.35 và duyệt qua rows=1 với actual time=0.0506..0.0524
 
 -- 3.Đo lường tốc độ ghi 
 CREATE INDEX idx_phone ON patients(phone);
